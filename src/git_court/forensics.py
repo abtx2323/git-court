@@ -565,7 +565,10 @@ def _excavate_ancient_artifacts(
         return []
 
     hits_by_file: Dict[str, List[Tuple[int, str, str]]] = defaultdict(list)
-    tag_re = re.compile(r"\b(TODO|FIXME|HACK|XXX|KLUDGE|WORKAROUND)\b")
+    skip_exts = {".md", ".rst", ".txt", ".svg", ".json", ".yml", ".yaml", ".toml", ".xml", ".csv"}
+    comment_tag_re = re.compile(
+        r"(?:^|\s)(?:#|//|/\*|\*|--|<!--|;)\s*(TODO|FIXME|HACK|XXX|KLUDGE|WORKAROUND)\b(?:\s*[:(\[-]|$)"
+    )
 
     for line in proc.stdout.splitlines():
         parts = line.split(":", 2)
@@ -574,10 +577,15 @@ def _excavate_ancient_artifacts(
         path, lineno_s, text = parts
         if not lineno_s.isdigit():
             continue
-        # Skip minified / lockfiles
-        if Path(path).name.lower() in LOCKFILE_BASENAMES or path.endswith(".min.js"):
+        # Skip prose docs, minified bundles, and lockfiles
+        p_obj = Path(path)
+        if (
+            p_obj.name.lower() in LOCKFILE_BASENAMES
+            or p_obj.suffix.lower() in skip_exts
+            or path.endswith(".min.js")
+        ):
             continue
-        m = tag_re.search(text)
+        m = comment_tag_re.search(text)
         if not m:
             continue
         clean_text = text.strip()
