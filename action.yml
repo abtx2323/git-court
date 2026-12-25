@@ -1,0 +1,141 @@
+name: "git-court — Put Your PR on Trial"
+description: "Prosecute Pull Requests and Git history for late-night commits, hotspots, leftover debug prints, and version-control crimes."
+author: "abtx2323"
+branding:
+  icon: "shield"
+  color: "yellow"
+
+inputs:
+  judge:
+    description: "Presiding judge persona (gavel, chaos, corporate, shakespeare, wholesome)"
+    required: false
+    default: "gavel"
+  mode:
+    description: "Trial mode: 'diff' (prosecute PR diff + recent history) or 'trial' (full repo history)"
+    required: false
+    default: "diff"
+  base-ref:
+    description: "Base git ref for diff mode (defaults to origin/<base_ref> on PRs)"
+    required: false
+    default: ""
+  anonymize:
+    description: "Replace contributor names and emails with Witness Protection codenames"
+    required: false
+    default: "false"
+  fail-under:
+    description: "Fail the workflow if Innocence Score is below this threshold (0-100, empty = never fail)"
+    required: false
+    default: ""
+  strict:
+    description: "Fail the workflow if any WAR CRIME or FELONY charge is filed"
+    required: false
+    default: "false"
+  comment-on-pr:
+    description: "Post or update a sticky courtroom verdict comment on Pull Requests"
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token used to post PR comments (defaults to github.token)"
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  score:
+    description: "Final Innocence Score (0-100)"
+    value: ${{ steps.prosecute.outputs.score }}
+  grade:
+    description: "Letter grade (S through F-)"
+    value: ${{ steps.prosecute.outputs.grade }}
+  verdict:
+    description: "Final verdict title"
+    value: ${{ steps.prosecute.outputs.verdict }}
+  report-path:
+    description: "Path to the generated Markdown verdict report"
+    value: ${{ steps.prosecute.outputs.report_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run git-court prosecution
+      id: prosecute
+      shell: bash
+      env:
+        PYTHONPATH: "${{ github.action_path }}/src"
+        INPUT_JUDGE: ${{ inputs.judge }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_ANONYMIZE: ${{ inputs.anonymize }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+      run: |
+        set -euo pipefail
+        REPORT_MD="${RUNNER_TEMP}/git-court-verdict.md"
+        REPORT_JSON="${RUNNER_TEMP}/git-court-verdict.json"
+
+        ARGS=()
+        if [ "${INPUT_MODE}" = "diff" ]; then
+          ARGS+=("diff")
+          BASE="${INPUT_BASE_REF}"
+          if [ -z "${BASE}" ] && [ -n "${PR_BASE_REF}" ]; then
+            BASE="origin/${PR_BASE_REF}"
+          fi
+          if [ -n "${BASE}" ]; then
+            ARGS+=("--base" "${BASE}")
+          fi
+        else
+          ARGS+=("trial")
+        fi
+
+        ARGS+=("--judge" "${INPUT_JUDGE}")
+        if [ "${INPUT_ANONYMIZE}" = "true" ]; then
+          ARGS+=("--anonymize")
+        fi
+
+        python3 -m git_court "${ARGS[@]}" --format markdown -o "${REPORT_MD}"
+        python3 -m git_court "${ARGS[@]}" --format json -o "${REPORT_JSON}"
+
+        cat "${REPORT_MD}" >> "${GITHUB_STEP_SUMMARY}"
+
+        SCORE=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["score"])' "${REPORT_JSON}")
+        GRADE=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["grade"])' "${REPORT_JSON}")
+        VERDICT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["verdict_title"])' "${REPORT_JSON}")
+
+        {
+          echo "score=${SCORE}"
+          echo "grade=${GRADE}"
+          echo "verdict=${VERDICT}"
+          echo "report_path=${REPORT_MD}"
+        } >> "${GITHUB_OUTPUT}"
+
+        GATE_ARGS=("${ARGS[@]}")
+        if [ -n "${INPUT_FAIL_UNDER}" ]; then
+          GATE_ARGS+=("--fail-under" "${INPUT_FAIL_UNDER}")
+        fi
+        if [ "${INPUT_STRICT}" = "true" ]; then
+          GATE_ARGS+=("--strict")
+        fi
+        if [ -n "${INPUT_FAIL_UNDER}" ] || [ "${INPUT_STRICT}" = "true" ]; then
+          python3 -m git_court "${GATE_ARGS[@]}" --format json -o /dev/null
+        fi
+
+    - name: Post sticky verdict comment on Pull Request
+      if: always() && inputs.comment-on-pr == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        REPORT_MD: ${{ steps.prosecute.outputs.report_path }}
+      run: |
+        set -euo pipefail
+        if [ ! -f "${REPORT_MD}" ]; then
+          exit 0
+        fi
+        EXISTING_ID=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" \
+          --jq '.[] | select(.body | contains("<!-- git-court-verdict -->")) | .id' | head -n 1 || true)
+        if [ -n "${EXISTING_ID}" ]; then
+          gh api -X PATCH "repos/${REPO}/issues/comments/${EXISTING_ID}" -F body=@"${REPORT_MD}" >/dev/null
+        else
+          gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" -F body=@"${REPORT_MD}" >/dev/null
+        fi

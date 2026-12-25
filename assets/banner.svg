@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 300" role="img" aria-label="git-court — Supreme Git Tribunal Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0e17"/>
+      <stop offset="55%" stop-color="#14192a"/>
+      <stop offset="100%" stop-color="#1f1423"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1120" height="300" rx="18" fill="url(#bg)"/>
+  <rect width="1120" height="300" rx="18" fill="url(#grid)"/>
+  <rect x="0" y="0" width="1120" height="6" rx="3" fill="url(#gold)"/>
+
+  <!-- Subtle courtroom stamp on the right -->
+  <g transform="translate(825, 118) rotate(-8)">
+    <rect x="-12" y="-34" width="252" height="72" rx="10" fill="rgba(239, 68, 68, 0.12)" stroke="#ef4444" stroke-width="4" stroke-dasharray="10 4"/>
+    <text x="114" y="4" text-anchor="middle" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="25" font-weight="900" letter-spacing="3">GUILTY AS</text>
+    <text x="114" y="29" text-anchor="middle" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="900" letter-spacing="4">COMMITTED</text>
+  </g>
+
+  <!-- Gavel emblem -->
+  <g transform="translate(76, 68)">
+    <rect x="0" y="0" width="144" height="164" rx="16" fill="#101524" stroke="#2d3652" stroke-width="2"/>
+    <!-- Gavel head -->
+    <g transform="rotate(-28 72 68)">
+      <rect x="34" y="42" width="76" height="32" rx="6" fill="url(#gold)" stroke="#0b0e17" stroke-width="3"/>
+      <rect x="26" y="38" width="14" height="40" rx="4" fill="#fef08a" stroke="#0b0e17" stroke-width="2.5"/>
+      <rect x="104" y="38" width="14" height="40" rx="4" fill="#fef08a" stroke="#0b0e17" stroke-width="2.5"/>
+      <rect x="65" y="72" width="14" height="62" rx="5" fill="#d97706" stroke="#0b0e17" stroke-width="2.5"/>
+    </g>
+    <!-- Sound block -->
+    <rect x="26" y="130" width="92" height="14" rx="4" fill="#334155" stroke="#facc15" stroke-width="2"/>
+  </g>
+
+  <!-- Typography -->
+  <g transform="translate(254, 96)">
+    <text x="0" y="0" fill="#facc15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="4">SUPREME GIT TRIBUNAL  •  ZERO DEPENDENCIES  •  100% LOCAL</text>
+    <text x="0" y="68" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="70" font-weight="900" letter-spacing="-1.5">git-court</text>
+    <text x="2" y="108" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="500">Put your Git repository on trial for its sins.</text>
+    <text x="2" y="140" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">Forensic Hotspots  •  Bus Factor Audits  •  TODO Archaeology  •  Suspect Mugshots  •  PR Action</text>
+  </g>
+</svg>
