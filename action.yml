@@ -132,10 +132,11 @@ runs:
         if [ ! -f "${REPORT_MD}" ]; then
           exit 0
         fi
-        EXISTING_ID=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" \
-          --jq '.[] | select(.body | contains("<!-- git-court-verdict -->")) | .id' | head -n 1 || true)
+        EXISTING_ID=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
+          --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- git-court-verdict -->"))) | .id' | head -n 1 || true)
         if [ -n "${EXISTING_ID}" ]; then
-          gh api -X PATCH "repos/${REPO}/issues/comments/${EXISTING_ID}" -F body=@"${REPORT_MD}" >/dev/null
+          gh api -X PATCH "repos/${REPO}/issues/comments/${EXISTING_ID}" -F body=@"${REPORT_MD}" >/dev/null || \
+            gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" -F body=@"${REPORT_MD}" >/dev/null
         else
           gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" -F body=@"${REPORT_MD}" >/dev/null
         fi
